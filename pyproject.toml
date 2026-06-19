@@ -9,6 +9,7 @@ description = "Convert Croissant JSON-LD metadata files to human-readable HTML"
 requires-python = ">=3.9"
 dependencies = [
     "jinja2>=3.0",
+    "mlcroissant>=1.0.0",
 ]
 
 [project.scripts]

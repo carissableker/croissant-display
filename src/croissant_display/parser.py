@@ -28,17 +28,22 @@ def _linkify(value):
     return s
 
 
+def _linkify_multi(value):
+    """Linkify a value that may be a single item or a list (e.g. conformsTo)."""
+    if isinstance(value, list):
+        return "<br>".join(_linkify(v) for v in value)
+    return _linkify(value)
+
+
 def _strip_prefix(value):
     """Remove namespace prefix from a string, list, or URI."""
     if isinstance(value, list):
         return " | ".join(_strip_prefix(v) for v in value)
     if not isinstance(value, str) or not value:
         return str(value) if value else ""
-    # Full URI — return last path segment or fragment
     if value.startswith("http"):
         fragment = value.split("#")[-1] if "#" in value else ""
         return fragment or value.rstrip("/").split("/")[-1]
-    # Prefixed name like "sc:Text" or "cr:FileObject"
     if ":" in value:
         return value.split(":", 1)[1]
     return value
@@ -71,13 +76,15 @@ def _parse_distribution(dist):
     return {
         "id": dist.get("@id", ""),
         "name": dist.get("name", ""),
+        "description": dist.get("description", ""),
         "type": _strip_prefix(dist.get("@type", "")),
         "content_url": dist.get("contentUrl", ""),
         "content_url_html": _linkify(dist.get("contentUrl", "")),
         "encoding_format": dist.get("encodingFormat", ""),
         "sha256": dist.get("sha256", ""),
-        "includes": dist.get("includes", ""),      # FileSet glob pattern
-        "contained_in": contained_in,              # parent archive / directory
+        "md5": dist.get("md5", ""),
+        "includes": dist.get("includes", ""),
+        "contained_in": contained_in,
         "content_size": dist.get("contentSize", ""),
     }
 
@@ -96,6 +103,19 @@ def _data_type_url(data_type_str):
     return ""
 
 
+def _parse_transform(raw_transform):
+    """Extract separator from a transform spec (dict or list of dicts)."""
+    if not raw_transform:
+        return ""
+    items = raw_transform if isinstance(raw_transform, list) else [raw_transform]
+    for item in items:
+        if isinstance(item, dict):
+            sep = item.get("separator", "")
+            if sep:
+                return sep
+    return ""
+
+
 def _parse_field(field):
     source = field.get("source") or field.get("references") or {}
     file_ref = ""
@@ -103,19 +123,16 @@ def _parse_field(field):
     source_kind = ""
 
     if isinstance(source, dict):
-        # File-based extraction: fileObject or fileSet
         fo = source.get("fileObject") or source.get("fileSet")
         if fo:
             file_ref = _id_of(fo)
             source_kind = "file"
 
-        # Cross-RecordSet field reference (join)
         src_field = source.get("field")
         if src_field:
             file_ref = _id_of(src_field)
             source_kind = "field"
 
-        # Extractor: column, jsonPath, or fileProperty
         extract = source.get("extract") or {}
         if isinstance(extract, dict):
             column = (
@@ -133,8 +150,16 @@ def _parse_field(field):
 
     examples = _as_list(field.get("examples"))
 
-    # Recurse into subFields if present
     sub_fields = [_parse_field(sf) for sf in _as_list(field.get("subField"))]
+
+    # Constant value — mutually exclusive with source
+    value = field.get("value", "")
+
+    # Separator from transform (e.g. CSV multi-value splitting)
+    separator = _parse_transform(field.get("transform"))
+
+    # Semantic alignment
+    equivalent_property = _strip_prefix(field.get("equivalentProperty", ""))
 
     return {
         "id": field.get("@id", ""),
@@ -142,31 +167,52 @@ def _parse_field(field):
         "description": field.get("description", ""),
         "data_type": data_type,
         "data_type_url": _data_type_url(data_type),
+        "equivalent_property": equivalent_property,
         "examples": ", ".join(str(e) for e in examples),
         "source_file": file_ref,
         "source_column": column,
-        "source_kind": source_kind,  # "file", "field", or ""
+        "source_kind": source_kind,
+        "value": str(value) if value else "",
+        "separator": separator,
         "sub_fields": sub_fields,
         "repeated": field.get("repeated", False),
+        "is_array": field.get("isArray", False),
     }
 
 
 def _parse_record_set(rs):
     fields = [_parse_field(f) for f in _as_list(rs.get("field"))]
     data = _as_list(rs.get("data"))
+    data_type = _strip_prefix(rs.get("dataType", ""))
+    # An enumeration RecordSet carries sc:Enumeration as its dataType
+    is_enumeration = "Enumeration" in data_type
     return {
         "id": rs.get("@id", ""),
         "name": rs.get("name", ""),
         "description": rs.get("description", ""),
         "key": _strip_prefix(rs.get("key", "")),
-        "data_type": _strip_prefix(rs.get("dataType", "")),
+        "data_type": data_type,
+        "is_enumeration": is_enumeration,
         "fields": fields,
-        "data_sample": data[:5],    # first 5 inline rows for display
+        "data_sample": data[:5],
         "data_total": len(data),
     }
 
 
+def _parse_publisher(pub):
+    if not pub:
+        return ""
+    if isinstance(pub, str):
+        return pub
+    name = pub.get("name", "")
+    url = pub.get("url", "")
+    if url and _is_url(url):
+        return f'<a href="{url}" target="_blank">{name or url}</a>'
+    return name
+
+
 def _parse_dataset(raw):
+    conforms_raw = raw.get("conformsTo", raw.get("dct:conformsTo", ""))
     return {
         "id": raw.get("@id", ""),
         "name": raw.get("name", ""),
@@ -176,13 +222,13 @@ def _parse_dataset(raw):
         "license": _linkify(raw.get("license", "")),
         "url": _linkify(raw.get("url", "")),
         "date_published": raw.get("datePublished", ""),
+        "date_created": raw.get("dateCreated", ""),
+        "date_modified": raw.get("dateModified", ""),
+        "in_language": ", ".join(_as_list(raw.get("inLanguage", []))),
+        "publisher": _parse_publisher(raw.get("publisher")),
         "cite_as": _linkify(raw.get("citeAs", "")),
         "keywords": _as_list(raw.get("keywords")),
-        # "conformsTo" is the short alias used in all standard Croissant files;
-        # fall back to the fully-prefixed key used in some older files.
-        "conforms_to": _linkify(
-            raw.get("conformsTo", raw.get("dct:conformsTo", ""))
-        ),
+        "conforms_to": _linkify_multi(conforms_raw),
         "is_live": raw.get("isLiveDataset", False),
         "creators": [_parse_person(p) for p in _as_list(raw.get("creator"))],
         "distributions": [
@@ -206,7 +252,7 @@ def parse(path: Path) -> dict:
     is_tool = "SoftwareSourceCode" in root_type_str
 
     if is_tool:
-        # BioCypher-style: root is SoftwareSourceCode, datasets live in hasPart
+        conforms_raw = raw.get("conformsTo", raw.get("dct:conformsTo", ""))
         tool = {
             "name": raw.get("name", ""),
             "description": raw.get("description", ""),
@@ -218,15 +264,12 @@ def parse(path: Path) -> dict:
             "cite_as": raw.get("citeAs", ""),
             "keywords": _as_list(raw.get("keywords")),
             "type": _strip_prefix(root_type),
-            "conforms_to": _linkify(
-                raw.get("conformsTo", raw.get("dct:conformsTo", ""))
-            ),
+            "conforms_to": _linkify_multi(conforms_raw),
             "creators": [_parse_person(p) for p in _as_list(raw.get("creator"))],
         }
         datasets = [_parse_dataset(d) for d in _as_list(raw.get("hasPart"))]
         mode = "tool"
     else:
-        # Standard Croissant: root IS the dataset
         tool = None
         datasets = [_parse_dataset(raw)]
         mode = "dataset"
