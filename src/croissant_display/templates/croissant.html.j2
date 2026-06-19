@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>{{ tool.name }} — Croissant Metadata</title>
+  <title>{{ hero_name }} — Croissant Metadata</title>
 
   <script type="application/ld+json">
 {{ raw_json }}
@@ -47,7 +47,11 @@
       color: #fff; padding: 2.75rem 1.5rem 2.25rem; text-align: center;
     }
     .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: .4rem; }
-    .hero p.lead { color: #cfd8e3; max-width: 780px; margin: .65rem auto 0; font-size: .97rem; }
+    .hero p.lead {
+      color: #cfd8e3; max-width: 780px; margin: .65rem auto 0; font-size: .97rem;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+      overflow-wrap: break-word; word-break: break-word;
+    }
 
     /* ── Entity blocks ── */
 
@@ -80,6 +84,7 @@
       padding: .6rem 1.25rem;
       display: flex; align-items: baseline; gap: .75rem;
     }
+    .dataset-entity-header .ds-type  { font-size: .75rem; opacity: .85; font-family: monospace; }
     .dataset-entity-header .ds-name  { font-size: 1.05rem; font-weight: 700; }
     .dataset-entity-header .ds-desc  { font-size: .82rem; opacity: .8; font-style: italic; margin-left: auto; }
     .dataset-entity-body { padding: 1rem 1.25rem 1rem; background: #f4fbfb; }
@@ -190,13 +195,14 @@
       white-space: nowrap; font-weight: 600;
       color: #555; width: 220px; vertical-align: top;
     }
-    .meta-table td { vertical-align: top; padding: .38rem .5rem; }
+    .meta-table td { vertical-align: top; padding: .38rem .5rem; overflow-wrap: break-word; word-break: break-word; }
 
     .fields-table thead th,
     .file-table thead th {
       background: #e0f0f0; font-size: .74rem;
       letter-spacing: .04em; color: var(--teal);
       border-bottom: 2px solid var(--sub-border);
+      white-space: nowrap;
     }
     .fields-table td { font-size: .87rem; vertical-align: top; }
     .fields-table tr:hover td,
@@ -292,6 +298,21 @@
 {% endif %}
 {% endmacro %}
 
+{# ── meta_row macro: one conditional <tr> in a meta table ── #}
+{% macro meta_row(label, url, tooltip, value, safe=False) %}
+{% if value %}<tr>
+  <td>{{ label }} {{ oi(url, tooltip) }}</td>
+  <td>{% if safe %}{{ value | safe }}{% else %}{{ value }}{% endif %}</td>
+</tr>{% endif %}
+{% endmacro %}
+
+{# ── field_source macro: source cell shared by field and sub-field rows ── #}
+{% macro field_source(f) %}
+{% if f.source_kind == "field" %}<span class="text-muted" title="cross-RecordSet join">→</span>&nbsp;<code>{{ f.source_file }}</code>
+{% elif f.source_file or f.source_column %}{% if f.source_file %}<code class="text-muted">{{ f.source_file }}</code>{% endif %}{% if f.source_column %}<br><code>{{ f.source_column }}</code>{% endif %}
+{% endif %}
+{% endmacro %}
+
 {# ── child-ref macro: renders property → type pills ── #}
 {# instance_name / instance_id: optional; renders a hyperlink after the type pill #}
 {% macro cref(css_class, prop, prop_url, prop_title, type_label, type_url, type_title, instance_name="", instance_id="") %}
@@ -304,20 +325,20 @@
 {% endmacro %}
 
 <header class="site-header">
+  <span style="font-size:1.4rem; line-height:1;">🥐</span>
   <span class="badge-croissant">Croissant</span>
   <span class="site-title">Metadata Viewer</span>
 </header>
 
 <section class="hero">
-  <h1>{{ tool.name }}</h1>
-  {% if tool.description %}<p class="lead">{{ tool.description }}</p>{% endif %}
+  <h1>{{ hero_name }}</h1>
+  {% if hero_description %}<p class="lead">{{ hero_description }}</p>{% endif %}
 </section>
 
 <div class="container py-4" style="max-width:920px;">
 
-  {# ══════════════════════════════════════════════════
-     LEVEL 1 — SoftwareSourceCode
-  ══════════════════════════════════════════════════ #}
+  {# ── LEVEL 1 — SoftwareSourceCode (tool mode only) ── #}
+  {% if mode == "tool" %}
   <div class="tool-entity">
     <div class="tool-entity-header">
       {% if tool.type %}{{ tool.type }}&nbsp;{{ oi("https://schema.org/" + tool.type, tool.type ~ " — schema.org type") }}{% endif %}
@@ -328,54 +349,22 @@
         <h3>Tool Metadata</h3>
         <table class="table meta-table table-borderless mb-0">
           <tbody>
-            {% if tool.version %}
-            <tr>
-              <td>version {{ oi("https://schema.org/version","version — schema.org property") }}</td>
-              <td>{{ tool.version }}</td>
-            </tr>
-            {% endif %}
-            {% if tool.programming_language %}
-            <tr>
-              <td>programmingLanguage {{ oi("https://schema.org/programmingLanguage","programmingLanguage — schema.org property") }}</td>
-              <td>{{ tool.programming_language }}</td>
-            </tr>
-            {% endif %}
-            {% if tool.target_product %}
-            <tr>
-              <td>targetProduct {{ oi("https://schema.org/targetProduct","targetProduct — schema.org property") }}</td>
-              <td>{{ tool.target_product }}</td>
-            </tr>
-            {% endif %}
-            {% if tool.license %}
-            <tr>
-              <td>license {{ oi("https://schema.org/license","license — schema.org property") }}</td>
-              <td>{{ tool.license | safe }}</td>
-            </tr>
-            {% endif %}
-            {% if tool.code_repository %}
-            <tr>
-              <td>codeRepository {{ oi("https://schema.org/codeRepository","codeRepository — schema.org property") }}</td>
-              <td>{{ tool.code_repository | safe }}</td>
-            </tr>
-            {% endif %}
-            {% if tool.conforms_to %}
-            <tr>
-              <td>dct:conformsTo {{ oi("http://purl.org/dc/terms/conformsTo","conformsTo — Dublin Core Terms property") }}</td>
-              <td>{{ tool.conforms_to | safe }}</td>
-            </tr>
-            {% endif %}
-            {% if tool.cite_as %}
-            <tr>
+            {% for label, url, tooltip, value, safe in [
+              ("version",             "https://schema.org/version",             "version — schema.org property",             tool.version,              false),
+              ("programmingLanguage", "https://schema.org/programmingLanguage", "programmingLanguage — schema.org property", tool.programming_language, false),
+              ("targetProduct",       "https://schema.org/targetProduct",       "targetProduct — schema.org property",       tool.target_product,       false),
+              ("license",             "https://schema.org/license",             "license — schema.org property",             tool.license,              true),
+              ("codeRepository",      "https://schema.org/codeRepository",      "codeRepository — schema.org property",      tool.code_repository,      true),
+              ("dct:conformsTo",      "http://purl.org/dc/terms/conformsTo",    "conformsTo — Dublin Core Terms property",   tool.conforms_to,          true),
+            ] %}{{ meta_row(label, url, tooltip, value, safe) }}{% endfor %}
+            {% if tool.cite_as %}<tr>
               <td>cr:citeAs {{ oi("http://mlcommons.org/croissant/1.0","citeAs — Croissant property") }}</td>
               <td><em>{{ tool.cite_as }}</em></td>
-            </tr>
-            {% endif %}
-            {% if tool.keywords %}
-            <tr>
+            </tr>{% endif %}
+            {% if tool.keywords %}<tr>
               <td>keywords {{ oi("https://schema.org/keywords","keywords — schema.org property") }}</td>
               <td>{% for kw in tool.keywords %}<span class="kw-tag">{{ kw }}</span>{% endfor %}</td>
-            </tr>
-            {% endif %}
+            </tr>{% endif %}
           </tbody>
         </table>
       </div>
@@ -388,26 +377,25 @@
         {% for dataset in datasets %}
           <span class="rel-pill property">hasPart&nbsp;{{ oi("https://schema.org/hasPart", "hasPart — schema.org property") }}</span>
           <span class="rel-arrow">→</span>
-          <span class="rel-pill type">sc:Dataset&nbsp;{{ oi("https://schema.org/Dataset", "Dataset — schema.org type") }}
-          <a href="#ds-{{ dataset.name | lower | replace(' ', '-') }}" >{{ dataset.name }}</a></span>
+          <span class="rel-pill type">sc:Dataset&nbsp;{{ oi("https://schema.org/Dataset", "Dataset — schema.org type") }}</span>
+          <a href="#ds-{{ dataset.name | lower | replace(' ', '-') }}" class="instance-link">{{ dataset.name }}</a>
         {% endfor %}
       </div>
       {% endif %}
 
     </div>{# /tool-entity-body #}
   </div>{# /tool-entity #}
+  {% endif %}{# /mode == "tool" #}
 
-  {# ══════════════════════════════════════════════════
-     Outer stem + LEVEL 2 — sc:Dataset instances
-  ══════════════════════════════════════════════════ #}
+  {# ── LEVEL 2 — sc:Dataset instances ── #}
   {% for dataset in datasets %}
 
-  <div class="tree-stem tree-stem-outer"></div>
+  {% if mode == "tool" %}<div class="tree-stem tree-stem-outer"></div>{% endif %}
 
   <div class="dataset-entity" id="ds-{{ dataset.name | lower | replace(' ', '-') }}">
     <div class="dataset-entity-header">
+      {% if mode == "dataset" %}<span class="ds-type">{{ dataset.type }}&nbsp;{{ oi("https://schema.org/Dataset","Dataset — schema.org type") }}</span>{% endif %}
       <span class="ds-name">{{ dataset.name }}</span>
-      {% if dataset.description %}<span class="ds-desc">{{ dataset.description }}</span>{% endif %}
     </div>
     <div class="dataset-entity-body">
 
@@ -415,48 +403,23 @@
         <h3>Metadata</h3>
         <table class="table meta-table table-borderless mb-0">
           <tbody>
-            {% if dataset.version %}
-            <tr>
-              <td>version {{ oi("https://schema.org/version","version — schema.org property") }}</td>
-              <td>{{ dataset.version }}</td>
-            </tr>
-            {% endif %}
-            {% if dataset.date_published %}
-            <tr>
-              <td>datePublished {{ oi("https://schema.org/datePublished","datePublished — schema.org property") }}</td>
-              <td>{{ dataset.date_published }}</td>
-            </tr>
-            {% endif %}
-            {% if dataset.license %}
-            <tr>
-              <td>license {{ oi("https://schema.org/license","license — schema.org property") }}</td>
-              <td>{{ dataset.license | safe }}</td>
-            </tr>
-            {% endif %}
-            {% if dataset.url %}
-            <tr>
-              <td>url {{ oi("https://schema.org/url","url — schema.org property") }}</td>
-              <td>{{ dataset.url | safe }}</td>
-            </tr>
-            {% endif %}
-            {% if dataset.conforms_to %}
-            <tr>
-              <td>dct:conformsTo {{ oi("http://purl.org/dc/terms/conformsTo","conformsTo — Dublin Core Terms property") }}</td>
-              <td>{{ dataset.conforms_to | safe }}</td>
-            </tr>
-            {% endif %}
-            {% if dataset.cite_as %}
-            <tr>
-              <td>cr:citeAs {{ oi("http://mlcommons.org/croissant/1.0","citeAs — Croissant property") }}</td>
-              <td>{{ dataset.cite_as | safe }}</td>
-            </tr>
-            {% endif %}
-            {% if dataset.keywords %}
-            <tr>
+            {% for label, url, tooltip, value, safe in [
+              ("description",    "https://schema.org/description",      "description — schema.org property",         dataset.description,    false),
+              ("version",        "https://schema.org/version",          "version — schema.org property",             dataset.version,        false),
+              ("datePublished",  "https://schema.org/datePublished",    "datePublished — schema.org property",       dataset.date_published, false),
+              ("license",        "https://schema.org/license",          "license — schema.org property",             dataset.license,        true),
+              ("url",            "https://schema.org/url",              "url — schema.org property",                 dataset.url,            true),
+              ("dct:conformsTo", "http://purl.org/dc/terms/conformsTo", "conformsTo — Dublin Core Terms property",   dataset.conforms_to,    true),
+              ("cr:citeAs",      "http://mlcommons.org/croissant/1.0",  "citeAs — Croissant property",               dataset.cite_as,        true),
+            ] %}{{ meta_row(label, url, tooltip, value, safe) }}{% endfor %}
+            {% if dataset.keywords %}<tr>
               <td>keywords {{ oi("https://schema.org/keywords","keywords — schema.org property") }}</td>
               <td>{% for kw in dataset.keywords %}<span class="kw-tag">{{ kw }}</span>{% endfor %}</td>
-            </tr>
-            {% endif %}
+            </tr>{% endif %}
+            {% if dataset.is_live %}<tr>
+              <td>isLiveDataset {{ oi("http://mlcommons.org/croissant/1.0","isLiveDataset — Croissant property") }}</td>
+              <td><span class="badge bg-warning text-dark" style="font-size:.75rem;">live</span></td>
+            </tr>{% endif %}
           </tbody>
         </table>
       </div>
@@ -469,9 +432,11 @@
       ═══════════════════════════════════════════════ #}
       {% if dataset.distributions %}
 
-      {{ cref("child-ref-inner",
-               "distribution",  "https://schema.org/distribution", "distribution — schema.org property",
-               "cr:FileObject", "http://mlcommons.org/croissant/1.0", "FileObject — Croissant type") }}
+      <div class="child-ref-inner">
+        <span class="rel-pill property">distribution&nbsp;{{ oi("https://schema.org/distribution","distribution — schema.org property") }}</span>
+        <span class="rel-arrow">→</span>
+        <span class="rel-pill type">cr:FileObject / cr:FileSet&nbsp;{{ oi("http://mlcommons.org/croissant/1.0","FileObject / FileSet — Croissant types") }}</span>
+      </div>
 
       <div class="tree-stem tree-stem-inner"></div>
 
@@ -481,8 +446,11 @@
             <thead>
               <tr>
                 <th>name {{ oi("https://schema.org/name","name — schema.org property") }}</th>
+                <th>type</th>
                 <th>encodingFormat {{ oi("https://schema.org/encodingFormat","encodingFormat — schema.org property") }}</th>
                 <th>contentUrl {{ oi("https://schema.org/contentUrl","contentUrl — schema.org property") }}</th>
+                <th>cr:includes {{ oi("http://mlcommons.org/croissant/1.0","includes — Croissant glob pattern for FileSets") }}</th>
+                <th>cr:containedIn {{ oi("http://mlcommons.org/croissant/1.0","containedIn — Croissant property") }}</th>
                 <th>cr:sha256 {{ oi("http://mlcommons.org/croissant/1.0","sha256 — Croissant property") }}</th>
               </tr>
             </thead>
@@ -490,8 +458,13 @@
               {% for f in dataset.distributions %}
               <tr>
                 <td><strong>{{ f.name }}</strong>{% if f.id %}<br><small class="text-muted">{{ f.id }}</small>{% endif %}</td>
-                <td><span class="badge bg-secondary" style="font-size:.75rem;">{{ f.encoding_format }}</span></td>
-                <td>{{ f.content_url_html | safe }}</td>
+                <td><span class="badge {% if 'FileSet' in f.type %}bg-info text-dark{% else %}bg-secondary{% endif %}" style="font-size:.72rem;">{{ f.type }}</span></td>
+                <td>{% if f.encoding_format %}<span class="badge bg-secondary" style="font-size:.72rem;">{{ f.encoding_format }}</span>{% endif %}</td>
+                <td style="overflow-wrap:break-word;word-break:break-word;max-width:200px;">
+                  {% if f.content_url_html %}{{ f.content_url_html | safe }}{% endif %}
+                </td>
+                <td>{% if f.includes %}<code style="font-size:.8rem;">{{ f.includes }}</code>{% endif %}</td>
+                <td>{% if f.contained_in %}<code style="font-size:.8rem;">{{ f.contained_in }}</code>{% endif %}</td>
                 <td>{% if f.sha256 %}<small class="text-muted font-monospace" style="word-break:break-all;">{{ f.sha256[:16] }}&hellip;</small>{% endif %}</td>
               </tr>
               {% endfor %}
@@ -519,18 +492,30 @@
 
       <div class="sub-entity">
         <div class="sub-entity-header">
-          {{ rs.name }}{% if rs.id %}&nbsp;<small class="fw-normal text-muted">{{ rs.id }}</small>{% endif %}
+          {{ rs.name }}{% if rs.id and rs.id != rs.name %}&nbsp;<small class="fw-normal text-muted">{{ rs.id }}</small>{% endif %}
         </div>
-        {% if rs.description %}
-        <div class="sub-entity-desc">{{ rs.description }}</div>
-        {% endif %}
-
-        {# ═══════════════════════════════════════════
-           cr:field → cr:Field
-           Ref declared in RecordSet sub-entity body.
-        ═══════════════════════════════════════════ #}
-        {% if rs.fields %}
+        {% if rs.fields or rs.description or rs.key %}
         <div class="sub-entity-body">
+          {% if rs.description or rs.key %}
+          <table class="table meta-table table-borderless mb-2" style="font-size:.86rem;">
+            <tbody>
+              {% if rs.description %}
+              <tr>
+                <td style="width:120px;">description {{ oi("https://schema.org/description","description — schema.org property") }}</td>
+                <td>{{ rs.description }}</td>
+              </tr>
+              {% endif %}
+              {% if rs.key %}
+              <tr>
+                <td>cr:key {{ oi("http://mlcommons.org/croissant/1.0","key — Croissant property") }}</td>
+                <td><code style="font-size:.8rem;">{{ rs.key }}</code></td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+          {% endif %}
+        {# cr:field → cr:Field ref #}
+        {% if rs.fields %}
 
           {{ cref("child-ref-inner",
                    "cr:field", "http://mlcommons.org/croissant/1.0", "field — Croissant property",
@@ -547,15 +532,18 @@
                     <th>description {{ oi("https://schema.org/description","description — schema.org property") }}</th>
                     <th>cr:dataType {{ oi("http://mlcommons.org/croissant/1.0","dataType — Croissant property") }}</th>
                     <th>cr:examples {{ oi("http://mlcommons.org/croissant/1.0","examples — Croissant property") }}</th>
-                    <th>cr:column {{ oi("http://mlcommons.org/croissant/1.0","column — Croissant property") }}</th>
+                    <th>source {{ oi("http://mlcommons.org/croissant/1.0","source — Croissant property") }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {% for field in rs.fields %}
                   <tr>
-                    <td><strong>{{ field.name }}</strong></td>
+                    <td><strong>{{ field.name.split('/')[-1] }}</strong>
+                      {% if field.sub_fields %}<br><small class="text-muted" style="font-size:.75rem;">{{ field.sub_fields | length }} sub-field{{ "s" if field.sub_fields | length != 1 }}</small>{% endif %}
+                    </td>
                     <td>{{ field.description }}</td>
                     <td>
+                      {% if field.data_type %}
                       {% if field.data_type_url %}
                       <a href="{{ field.data_type_url }}" target="_blank" class="info-link"
                          data-bs-toggle="tooltip" data-bs-title="{{ field.data_type }} — schema.org type">
@@ -564,18 +552,52 @@
                       {% else %}
                       <span class="badge bg-light text-dark border" style="font-size:.75rem;">{{ field.data_type }}</span>
                       {% endif %}
+                      {% endif %}
                     </td>
                     <td>{% if field.examples %}<span class="example-chip">{{ field.examples }}</span>{% endif %}</td>
-                    <td><code style="font-size:.8rem;">{{ field.source_column }}</code></td>
+                    <td style="font-size:.8rem;">{{ field_source(field) }}</td>
                   </tr>
+                  {% if field.sub_fields %}
+                  {% for sf in field.sub_fields %}
+                  <tr style="background:#f8fdfd;">
+                    <td style="padding-left:1.5rem; color:#555;">↳&nbsp;<strong>{{ sf.name.split('/')[-1] }}</strong></td>
+                    <td><small>{{ sf.description }}</small></td>
+                    <td>
+                      {% if sf.data_type %}
+                      <span class="badge bg-light text-dark border" style="font-size:.72rem;">{{ sf.data_type }}</span>
+                      {% endif %}
+                    </td>
+                    <td>{% if sf.examples %}<span class="example-chip">{{ sf.examples }}</span>{% endif %}</td>
+                    <td style="font-size:.8rem;">{{ field_source(sf) }}</td>
+                  </tr>
+                  {% endfor %}
+                  {% endif %}
                   {% endfor %}
                 </tbody>
               </table>
             </div>
           </div>{# /field-entity #}
 
+          {# Inline data sample #}
+          {% if rs.data_sample %}
+          <div style="margin-top:.5rem; font-size:.8rem; color:#777;">
+            Inline data: {{ rs.data_total }} row{{ "s" if rs.data_total != 1 }}{% if rs.data_total > 5 %} (showing first 5){% endif %}
+          </div>
+          <div class="table-responsive mt-1">
+            <table class="table table-sm table-bordered mb-0" style="font-size:.78rem;">
+              <tbody>
+                {% for row in rs.data_sample %}
+                <tr>{% for k, v in row.items() %}<td><strong>{{ k.split("/")[-1] }}</strong>: {{ v }}</td>{% endfor %}</tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+
+        {% endif %}{# /rs.fields #}
+
         </div>{# /sub-entity-body #}
-        {% endif %}{# /fields #}
+        {% endif %}{# /rs.fields or desc or key #}
 
       </div>{# /sub-entity RecordSet #}
 
