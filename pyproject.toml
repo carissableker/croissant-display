@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "croissant-display"
+version = "0.1.0"
+description = "Convert Croissant JSON-LD metadata files to human-readable HTML"
+requires-python = ">=3.9"
+dependencies = [
+    "jinja2>=3.0",
+]
+
+[project.scripts]
+croissant-display = "croissant_display.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/croissant_display"]

@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{{ tool.name }} — Croissant Metadata</title>
+
+  <script type="application/ld+json">
+{{ raw_json }}
+  </script>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+        crossorigin="anonymous">
+
+  <style>
+    :root {
+      --gold:        #c8973a;
+      --brown:       #7b4e20;
+      --navy:        #1e2a38;
+      --teal:        #1a6b6b;
+      --teal-dark:   #124f4f;
+      --teal-light:  #e0f0f0;
+      --sub-border:  #9ecece;
+      --stem-clr:    #909090;
+    }
+
+    body { background: #ece9e4; }
+
+    /* ── Site header ── */
+    header.site-header {
+      background: var(--navy);
+      padding: .7rem 1.5rem;
+      display: flex; align-items: center; gap: .75rem;
+    }
+    .badge-croissant {
+      background: var(--gold); color: #fff;
+      font-size: .68rem; letter-spacing: .09em;
+      padding: .2em .55em; border-radius: 4px; font-weight: 700;
+    }
+    .site-title { color: #fff; font-size: .95rem; font-weight: 600; margin: 0; }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, var(--navy) 0%, #2e4060 100%);
+      color: #fff; padding: 2.75rem 1.5rem 2.25rem; text-align: center;
+    }
+    .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: .4rem; }
+    .hero p.lead { color: #cfd8e3; max-width: 780px; margin: .65rem auto 0; font-size: .97rem; }
+
+    /* ── Entity blocks ── */
+
+    /* Level 1 — SoftwareSourceCode */
+    .tool-entity {
+      border: 2px solid var(--gold);
+      border-radius: 10px; overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    }
+    .tool-entity-header {
+      background: var(--gold); color: #fff;
+      padding: .55rem 1.25rem;
+      font-size: .82rem; font-weight: 700;
+    }
+    .tool-entity-body {
+      background: #fffdf8;
+      padding: 1rem 1.25rem 0;
+    }
+
+    /* Level 2 — sc:Dataset */
+    .dataset-entity {
+      border: 2px solid var(--teal);
+      border-radius: 10px; overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+      margin-bottom: 1.5rem;
+      scroll-margin-top: 1rem;
+    }
+    .dataset-entity-header {
+      background: var(--teal); color: #fff;
+      padding: .6rem 1.25rem;
+      display: flex; align-items: baseline; gap: .75rem;
+    }
+    .dataset-entity-header .ds-name  { font-size: 1.05rem; font-weight: 700; }
+    .dataset-entity-header .ds-desc  { font-size: .82rem; opacity: .8; font-style: italic; margin-left: auto; }
+    .dataset-entity-body { padding: 1rem 1.25rem 1rem; background: #f4fbfb; }
+
+    /* Level 3 — cr:RecordSet / cr:FileObject */
+    .sub-entity {
+      border: 1px solid var(--sub-border);
+      border-radius: 8px; overflow: hidden;
+      background: #fff; margin-bottom: .75rem;
+    }
+    .sub-entity-header {
+      background: #c4e4e4;
+      padding: .38rem 1rem;
+      font-size: .82rem; font-weight: 700; color: var(--teal);
+      border-bottom: 1px solid var(--sub-border);
+    }
+    .sub-entity-desc {
+      padding: .5rem 1rem; font-size: .84rem; color: #555;
+      border-bottom: 1px solid #ddf0f0; background: #f5fbfb;
+    }
+    .sub-entity-body { padding: .75rem 1rem .5rem; }
+
+    /* Level 4 — cr:Field table wrapper */
+    .field-entity {
+      border: 1px solid #b8dede;
+      border-radius: 6px; overflow: hidden;
+      background: #f8fdfd; margin-bottom: .5rem;
+    }
+
+    /* ── Child refs + stems: "child-ref" in parent declares relation; "tree-stem" connects to child ── */
+
+    /* Bleeds to tool-entity-body edges */
+    .child-ref-footer {
+      display: flex; align-items: center; gap: .4rem;
+      margin: .75rem -1.25rem 0;
+      padding: .5rem 1.25rem .65rem;
+    }
+    .tool-entity-body .child-ref-footer {
+      background: rgba(200,151,58,.06);
+      border-top: 1px solid rgba(200,151,58,.2);
+    }
+
+    /* Ref shown inline — base (sub-entity body) */
+    .child-ref-inner {
+      display: flex; align-items: center; gap: .4rem;
+      padding: .35rem .25rem;
+      margin-top: .35rem;
+    }
+
+    /* Inside dataset body: bleed to edges, tinted background */
+    .dataset-entity-body > .child-ref-inner {
+      margin: .75rem -1.25rem 0;
+      padding: .45rem 1.25rem .5rem;
+      background: rgba(26,107,107,.05);
+      border-top: 1px solid rgba(26,107,107,.15);
+    }
+
+    /* Vertical stems */
+    .tree-stem { border-left: 2px solid var(--stem-clr); opacity: .45; }
+    .tree-stem-outer { height: 1.25rem; margin-left: 3.25rem; }
+    .tree-stem-inner { height: .7rem;  margin-left: .7rem; }
+    .tree-stem-sub   { height: .55rem; margin-left: .9rem; }
+
+    /* ── Relation pills ── */
+    .rel-pill {
+      display: inline-flex; align-items: center; gap: .2rem;
+      border-radius: 4px; padding: .1em .5em;
+      font-family: monospace; font-size: .79rem;
+      font-weight: 600; white-space: nowrap;
+    }
+    /* type pill looks the same in all contexts */
+    .rel-pill.type { background: #f0f0f0; border: 1px solid #bbb; color: #333; }
+    /* property pill colour depends on containing entity */
+    .tool-entity-body    .rel-pill.property { background: #fff3dc; border: 1px solid #ddb86a; color: var(--brown); }
+    .dataset-entity-body .rel-pill.property { background: var(--teal-light); border: 1px solid var(--sub-border); color: var(--teal); }
+    .sub-entity-body     .rel-pill.property { background: #e8f7f7; border: 1px solid var(--sub-border); color: var(--teal-dark); }
+
+    .rel-arrow { color: #999; font-size: .85rem; }
+
+    /* Linked instance name shown after hasPart pills */
+    a.instance-link {
+      display: inline-flex; align-items: center;
+      background: #fff8e8; border: 1px solid var(--gold);
+      color: var(--brown); border-radius: 4px;
+      padding: .08em .55em; font-size: .82rem; font-weight: 700;
+      text-decoration: none; margin-left: .3rem;
+    }
+    a.instance-link:hover { background: #ffe8b0; }
+
+    /* ── Inner section cards ── */
+    .inner-card {
+      background: #fff; border-radius: 8px;
+      border-left: 3px solid var(--gold);
+      box-shadow: 0 1px 4px rgba(0,0,0,.06);
+      margin-bottom: 1rem; padding: 1rem 1.25rem;
+    }
+    .dataset-entity-body .inner-card { border-left-color: var(--sub-border); }
+    .inner-card h3 {
+      font-size: .82rem; font-weight: 700;
+      letter-spacing: .04em; color: var(--brown);
+      border-bottom: 1px solid #f0e6d0;
+      padding-bottom: .3rem; margin-bottom: .75rem;
+    }
+    .dataset-entity-body .inner-card h3 { color: var(--teal); border-bottom-color: #d0e8e8; }
+
+    /* ── Tables ── */
+    .meta-table td:first-child {
+      white-space: nowrap; font-weight: 600;
+      color: #555; width: 220px; vertical-align: top;
+    }
+    .meta-table td { vertical-align: top; padding: .38rem .5rem; }
+
+    .fields-table thead th,
+    .file-table thead th {
+      background: #e0f0f0; font-size: .74rem;
+      letter-spacing: .04em; color: var(--teal);
+      border-bottom: 2px solid var(--sub-border);
+    }
+    .fields-table td { font-size: .87rem; vertical-align: top; }
+    .fields-table tr:hover td,
+    .file-table tr:hover td { background: #f0fafa; }
+
+    .example-chip {
+      display: inline-block; background: #f0f0f0;
+      border: 1px solid #ddd; border-radius: 3px;
+      padding: 0 .4em; font-family: monospace; font-size: .8em; color: #333;
+    }
+
+    /* ── People ── */
+    .person-card {
+      border: 1px solid #e0ddd8; border-radius: 6px;
+      padding: .5rem .75rem; background: #fdfaf5; margin-bottom: .35rem;
+    }
+    .dataset-entity-body .person-card { background: #f4fafa; border-color: #c8e0e0; }
+    .person-name { font-weight: 600; font-size: .9rem; }
+    .person-prop { font-size: .8rem; color: #666; }
+    .person-prop .prop-label { font-size: .72rem; color: #999; margin-right: .25rem; }
+
+    /* ── Keywords ── */
+    .kw-tag {
+      display: inline-block; background: #e8f0f8;
+      color: #1e4070; border: 1px solid #b8d0e8;
+      border-radius: 12px; padding: .12em .65em;
+      font-size: .79rem; margin: .12rem .08rem;
+    }
+    .dataset-entity-body .kw-tag { background: #e0f0f0; color: #0d4040; border-color: #a0d0d0; }
+
+    /* ── Info icon: fixed size and weight everywhere ── */
+    a.info-link { text-decoration: none; }
+    a.info-link .info-icon {
+      font-size: .82rem; font-weight: 400;
+      font-style: normal; line-height: 1;
+    }
+
+    /* ── Raw JSON footer ── */
+    .download-footer {
+      background: #fff; border: 1px dashed #c8b888;
+      border-radius: 8px; text-align: center;
+      padding: 1.1rem; margin-top: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+
+{# ── ⓘ macro ── #}
+{% macro oi(url, title) -%}
+<a href="{{ url }}" target="_blank" class="info-link"
+   data-bs-toggle="tooltip" data-bs-title="{{ title }}"><span class="text-info info-icon">&#9432;</span></a>
+{%- endmacro %}
+
+{# ── person_card macro ── #}
+{% macro person_card(p, extra_class="") %}
+<div class="person-card {{ extra_class }}">
+  <div class="person-name">
+    {{ p.name }}&nbsp;<span class="badge bg-light text-secondary border" style="font-size:.68rem;font-weight:500;">
+      sc:Person {{ oi("https://schema.org/Person","Person — schema.org type") }}
+    </span>
+  </div>
+  {% if p.affiliation %}
+  <div class="person-prop">
+    <span class="prop-label">affiliation {{ oi("https://schema.org/affiliation","affiliation — schema.org property") }}</span>
+    {{ p.affiliation }}
+  </div>
+  {% endif %}
+  {% if p.identifier %}
+  <div class="person-prop mt-1">
+    <span class="prop-label">identifier {{ oi("https://schema.org/identifier","identifier — schema.org property") }}</span>
+    <a href="{{ p.identifier }}" target="_blank" style="font-size:.8rem;">{{ p.identifier }}</a>
+  </div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# ── creator_section macro ── #}
+{# grid=True wraps cards in a two-column Bootstrap row #}
+{% macro creator_section(creators, grid=False) %}
+{% if creators %}
+<div class="inner-card">
+  <h3>creator {{ oi("https://schema.org/creator","creator — schema.org property") }}</h3>
+  {% if grid %}
+  <div class="row g-2">
+    {% for p in creators %}
+    <div class="col-md-6">{{ person_card(p, "h-100") }}</div>
+    {% endfor %}
+  </div>
+  {% else %}
+  {% for p in creators %}{{ person_card(p) }}{% endfor %}
+  {% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{# ── child-ref macro: renders property → type pills ── #}
+{# instance_name / instance_id: optional; renders a hyperlink after the type pill #}
+{% macro cref(css_class, prop, prop_url, prop_title, type_label, type_url, type_title, instance_name="", instance_id="") %}
+<div class="{{ css_class }}">
+  <span class="rel-pill property">{{ prop }}&nbsp;{{ oi(prop_url, prop_title) }}</span>
+  <span class="rel-arrow">→</span>
+  <span class="rel-pill type">{{ type_label }}&nbsp;{{ oi(type_url, type_title) }}
+  {%- if instance_name %}<a href="#{{ instance_id }}" class="instance-link">{{ instance_name }}</a>{% endif %}</span>
+</div>
+{% endmacro %}
+
+<header class="site-header">
+  <span class="badge-croissant">Croissant</span>
+  <span class="site-title">Metadata Viewer</span>
+</header>
+
+<section class="hero">
+  <h1>{{ tool.name }}</h1>
+  {% if tool.description %}<p class="lead">{{ tool.description }}</p>{% endif %}
+</section>
+
+<div class="container py-4" style="max-width:920px;">
+
+  {# ══════════════════════════════════════════════════
+     LEVEL 1 — SoftwareSourceCode
+  ══════════════════════════════════════════════════ #}
+  <div class="tool-entity">
+    <div class="tool-entity-header">
+      {% if tool.type %}{{ tool.type }}&nbsp;{{ oi("https://schema.org/" + tool.type, tool.type ~ " — schema.org type") }}{% endif %}
+    </div>
+    <div class="tool-entity-body">
+
+      <div class="inner-card">
+        <h3>Tool Metadata</h3>
+        <table class="table meta-table table-borderless mb-0">
+          <tbody>
+            {% if tool.version %}
+            <tr>
+              <td>version {{ oi("https://schema.org/version","version — schema.org property") }}</td>
+              <td>{{ tool.version }}</td>
+            </tr>
+            {% endif %}
+            {% if tool.programming_language %}
+            <tr>
+              <td>programmingLanguage {{ oi("https://schema.org/programmingLanguage","programmingLanguage — schema.org property") }}</td>
+              <td>{{ tool.programming_language }}</td>
+            </tr>
+            {% endif %}
+            {% if tool.target_product %}
+            <tr>
+              <td>targetProduct {{ oi("https://schema.org/targetProduct","targetProduct — schema.org property") }}</td>
+              <td>{{ tool.target_product }}</td>
+            </tr>
+            {% endif %}
+            {% if tool.license %}
+            <tr>
+              <td>license {{ oi("https://schema.org/license","license — schema.org property") }}</td>
+              <td>{{ tool.license | safe }}</td>
+            </tr>
+            {% endif %}
+            {% if tool.code_repository %}
+            <tr>
+              <td>codeRepository {{ oi("https://schema.org/codeRepository","codeRepository — schema.org property") }}</td>
+              <td>{{ tool.code_repository | safe }}</td>
+            </tr>
+            {% endif %}
+            {% if tool.conforms_to %}
+            <tr>
+              <td>dct:conformsTo {{ oi("http://purl.org/dc/terms/conformsTo","conformsTo — Dublin Core Terms property") }}</td>
+              <td>{{ tool.conforms_to | safe }}</td>
+            </tr>
+            {% endif %}
+            {% if tool.cite_as %}
+            <tr>
+              <td>cr:citeAs {{ oi("http://mlcommons.org/croissant/1.0","citeAs — Croissant property") }}</td>
+              <td><em>{{ tool.cite_as }}</em></td>
+            </tr>
+            {% endif %}
+            {% if tool.keywords %}
+            <tr>
+              <td>keywords {{ oi("https://schema.org/keywords","keywords — schema.org property") }}</td>
+              <td>{% for kw in tool.keywords %}<span class="kw-tag">{{ kw }}</span>{% endfor %}</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+      {{ creator_section(tool.creators) }}
+
+      {# hasPart → sc:Dataset declared inside parent (last element, bleeds to edges) #}
+      {% if datasets %}
+      <div class="child-ref-footer">
+        {% for dataset in datasets %}
+          <span class="rel-pill property">hasPart&nbsp;{{ oi("https://schema.org/hasPart", "hasPart — schema.org property") }}</span>
+          <span class="rel-arrow">→</span>
+          <span class="rel-pill type">sc:Dataset&nbsp;{{ oi("https://schema.org/Dataset", "Dataset — schema.org type") }}
+          <a href="#ds-{{ dataset.name | lower | replace(' ', '-') }}" >{{ dataset.name }}</a></span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+    </div>{# /tool-entity-body #}
+  </div>{# /tool-entity #}
+
+  {# ══════════════════════════════════════════════════
+     Outer stem + LEVEL 2 — sc:Dataset instances
+  ══════════════════════════════════════════════════ #}
+  {% for dataset in datasets %}
+
+  <div class="tree-stem tree-stem-outer"></div>
+
+  <div class="dataset-entity" id="ds-{{ dataset.name | lower | replace(' ', '-') }}">
+    <div class="dataset-entity-header">
+      <span class="ds-name">{{ dataset.name }}</span>
+      {% if dataset.description %}<span class="ds-desc">{{ dataset.description }}</span>{% endif %}
+    </div>
+    <div class="dataset-entity-body">
+
+      <div class="inner-card">
+        <h3>Metadata</h3>
+        <table class="table meta-table table-borderless mb-0">
+          <tbody>
+            {% if dataset.version %}
+            <tr>
+              <td>version {{ oi("https://schema.org/version","version — schema.org property") }}</td>
+              <td>{{ dataset.version }}</td>
+            </tr>
+            {% endif %}
+            {% if dataset.date_published %}
+            <tr>
+              <td>datePublished {{ oi("https://schema.org/datePublished","datePublished — schema.org property") }}</td>
+              <td>{{ dataset.date_published }}</td>
+            </tr>
+            {% endif %}
+            {% if dataset.license %}
+            <tr>
+              <td>license {{ oi("https://schema.org/license","license — schema.org property") }}</td>
+              <td>{{ dataset.license | safe }}</td>
+            </tr>
+            {% endif %}
+            {% if dataset.url %}
+            <tr>
+              <td>url {{ oi("https://schema.org/url","url — schema.org property") }}</td>
+              <td>{{ dataset.url | safe }}</td>
+            </tr>
+            {% endif %}
+            {% if dataset.conforms_to %}
+            <tr>
+              <td>dct:conformsTo {{ oi("http://purl.org/dc/terms/conformsTo","conformsTo — Dublin Core Terms property") }}</td>
+              <td>{{ dataset.conforms_to | safe }}</td>
+            </tr>
+            {% endif %}
+            {% if dataset.cite_as %}
+            <tr>
+              <td>cr:citeAs {{ oi("http://mlcommons.org/croissant/1.0","citeAs — Croissant property") }}</td>
+              <td>{{ dataset.cite_as | safe }}</td>
+            </tr>
+            {% endif %}
+            {% if dataset.keywords %}
+            <tr>
+              <td>keywords {{ oi("https://schema.org/keywords","keywords — schema.org property") }}</td>
+              <td>{% for kw in dataset.keywords %}<span class="kw-tag">{{ kw }}</span>{% endfor %}</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+      {{ creator_section(dataset.creators, grid=True) }}
+
+      {# ═══════════════════════════════════════════════
+         distribution → cr:FileObject
+         Ref declared in dataset body; stem + child table.
+      ═══════════════════════════════════════════════ #}
+      {% if dataset.distributions %}
+
+      {{ cref("child-ref-inner",
+               "distribution",  "https://schema.org/distribution", "distribution — schema.org property",
+               "cr:FileObject", "http://mlcommons.org/croissant/1.0", "FileObject — Croissant type") }}
+
+      <div class="tree-stem tree-stem-inner"></div>
+
+      <div class="sub-entity">
+        <div class="table-responsive">
+          <table class="table file-table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>name {{ oi("https://schema.org/name","name — schema.org property") }}</th>
+                <th>encodingFormat {{ oi("https://schema.org/encodingFormat","encodingFormat — schema.org property") }}</th>
+                <th>contentUrl {{ oi("https://schema.org/contentUrl","contentUrl — schema.org property") }}</th>
+                <th>cr:sha256 {{ oi("http://mlcommons.org/croissant/1.0","sha256 — Croissant property") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for f in dataset.distributions %}
+              <tr>
+                <td><strong>{{ f.name }}</strong>{% if f.id %}<br><small class="text-muted">{{ f.id }}</small>{% endif %}</td>
+                <td><span class="badge bg-secondary" style="font-size:.75rem;">{{ f.encoding_format }}</span></td>
+                <td>{{ f.content_url_html | safe }}</td>
+                <td>{% if f.sha256 %}<small class="text-muted font-monospace" style="word-break:break-all;">{{ f.sha256[:16] }}&hellip;</small>{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% endif %}{# /distributions #}
+
+      {# ═══════════════════════════════════════════════
+         cr:recordSet → cr:RecordSet
+         Ref declared once in dataset body; one stem +
+         sub-entity per RecordSet instance.
+      ═══════════════════════════════════════════════ #}
+      {% if dataset.record_sets %}
+
+      {{ cref("child-ref-inner",
+               "cr:recordSet", "http://mlcommons.org/croissant/1.0", "recordSet — Croissant property",
+               "cr:RecordSet", "http://mlcommons.org/croissant/1.0", "RecordSet — Croissant type") }}
+
+      {% for rs in dataset.record_sets %}
+
+      <div class="tree-stem tree-stem-inner"></div>
+
+      <div class="sub-entity">
+        <div class="sub-entity-header">
+          {{ rs.name }}{% if rs.id %}&nbsp;<small class="fw-normal text-muted">{{ rs.id }}</small>{% endif %}
+        </div>
+        {% if rs.description %}
+        <div class="sub-entity-desc">{{ rs.description }}</div>
+        {% endif %}
+
+        {# ═══════════════════════════════════════════
+           cr:field → cr:Field
+           Ref declared in RecordSet sub-entity body.
+        ═══════════════════════════════════════════ #}
+        {% if rs.fields %}
+        <div class="sub-entity-body">
+
+          {{ cref("child-ref-inner",
+                   "cr:field", "http://mlcommons.org/croissant/1.0", "field — Croissant property",
+                   "cr:Field", "http://mlcommons.org/croissant/1.0", "Field — Croissant type") }}
+
+          <div class="tree-stem tree-stem-sub"></div>
+
+          <div class="field-entity">
+            <div class="table-responsive">
+              <table class="table fields-table table-hover align-top mb-0">
+                <thead>
+                  <tr>
+                    <th>name {{ oi("https://schema.org/name","name — schema.org property") }}</th>
+                    <th>description {{ oi("https://schema.org/description","description — schema.org property") }}</th>
+                    <th>cr:dataType {{ oi("http://mlcommons.org/croissant/1.0","dataType — Croissant property") }}</th>
+                    <th>cr:examples {{ oi("http://mlcommons.org/croissant/1.0","examples — Croissant property") }}</th>
+                    <th>cr:column {{ oi("http://mlcommons.org/croissant/1.0","column — Croissant property") }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for field in rs.fields %}
+                  <tr>
+                    <td><strong>{{ field.name }}</strong></td>
+                    <td>{{ field.description }}</td>
+                    <td>
+                      {% if field.data_type_url %}
+                      <a href="{{ field.data_type_url }}" target="_blank" class="info-link"
+                         data-bs-toggle="tooltip" data-bs-title="{{ field.data_type }} — schema.org type">
+                        <span class="badge bg-light text-dark border" style="font-size:.75rem;">{{ field.data_type }}</span>
+                      </a>
+                      {% else %}
+                      <span class="badge bg-light text-dark border" style="font-size:.75rem;">{{ field.data_type }}</span>
+                      {% endif %}
+                    </td>
+                    <td>{% if field.examples %}<span class="example-chip">{{ field.examples }}</span>{% endif %}</td>
+                    <td><code style="font-size:.8rem;">{{ field.source_column }}</code></td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>{# /field-entity #}
+
+        </div>{# /sub-entity-body #}
+        {% endif %}{# /fields #}
+
+      </div>{# /sub-entity RecordSet #}
+
+      {% endfor %}{# /record_sets loop #}
+      {% endif %}{# /record_sets exist #}
+
+    </div>{# /dataset-entity-body #}
+  </div>{# /dataset-entity #}
+
+  {% endfor %}{# /datasets #}
+
+  {# ── Raw JSON ── #}
+  <div class="download-footer">
+    <p class="mb-2 text-muted" style="font-size:.87rem;">Raw metadata source</p>
+    <details>
+      <summary style="cursor:pointer; font-size:.85rem; color:#666;">
+        View embedded JSON-LD ({{ source_file }})
+      </summary>
+      <pre style="text-align:left; margin-top:.75rem; font-size:.73rem; max-height:400px; overflow:auto;
+                  background:#f4f4f4; border-radius:6px; padding:1rem;">{{ raw_json | e }}</pre>
+    </details>
+  </div>
+
+</div>
+
+<footer class="text-center text-muted py-3" style="font-size:.76rem;">
+  Generated by <strong>croissant-display</strong> v{{ version }}
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"></script>
+<script>
+  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
+</script>
+</body>
+</html>
